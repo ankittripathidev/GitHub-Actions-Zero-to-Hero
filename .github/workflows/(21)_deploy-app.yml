@@ -1,0 +1,41 @@
+# GitHub Actions CD Workflow
+name: Deploy Flask-App
+
+# Trigger when Docker Build & Push workflow completes
+on:
+  workflow_run:
+    workflows:
+      - "Docker Build & Push"
+    types:
+      - completed
+    branches:
+      - main
+
+jobs:
+  deploy:
+    # Deploy only if the upstream workflow succeeds
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+
+    runs-on: self-hosted
+
+    # Environment variables
+    env:
+      DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
+      DOCKER_TAG: ${{ github.event.workflow_run.head_sha }}
+
+    steps:
+      # Checkout the exact upstream commit
+      - name: Checkout Code
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      # Set up Docker Compose
+      - name: Set up Docker Compose
+        uses: docker/setup-compose-action@v2
+
+      # Deploy application using Docker Compose
+      - name: Deploy with Docker Compose
+        run: |
+          docker compose pull
+          docker compose up -d --force-recreate

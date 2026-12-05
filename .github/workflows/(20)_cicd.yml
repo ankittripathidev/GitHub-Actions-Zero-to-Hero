@@ -1,0 +1,59 @@
+# GitHub Actions CI/CD Workflow
+name: CICD
+
+# Manually trigger the workflow from the Actions tab
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Select the environment
+        default: dev
+        required: true
+        type: choice
+        options:
+          - dev
+          - prod
+          - staging
+
+jobs:
+  # Job 1: Checkout source code
+  code:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+
+      - name: Code checkout completed
+        run: echo "Code cloned from GitHub"
+
+
+  # Job 2: Build Docker container
+  build:
+    needs:
+      - code
+    runs-on: ubuntu-latest
+    steps:
+      - name: Build Docker Container
+        run: echo "Docker Container build"
+
+
+  # Job 3: Test Docker container
+  test:
+    needs:
+      - build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Test the container
+        run: echo "Testing the container"
+
+
+  # Job 4: Deploy application only to dev
+  deploy:
+    if: ${{ inputs.environment == 'dev' }}
+    needs:
+      - build
+      - test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploying the app
+        run: echo "Docker compose deployed the App"
